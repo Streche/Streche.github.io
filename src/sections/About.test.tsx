@@ -50,7 +50,7 @@ describe('About', () => {
       screen.getByText((_, node) => node?.textContent === '99'),
     ).toBeInTheDocument()
     expect(
-      screen.getByText((_, node) => node?.textContent === '−15%'),
+      screen.getByText((_, node) => node?.textContent === '+15%'),
     ).toBeInTheDocument()
   })
 })

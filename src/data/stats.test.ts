@@ -11,10 +11,10 @@ describe('STATS', () => {
     }
   })
 
-  it('inclui a métrica do Lighthouse e as reduções de tempo', () => {
+  it('inclui a métrica do Lighthouse e os ganhos de agilidade (sempre positivos)', () => {
     const values = STATS.map(
       (stat) => `${stat.prefix ?? ''}${stat.value}${stat.suffix ?? ''}`,
     )
-    expect(values).toEqual(['99', '+5', '−15%', '−20%'])
+    expect(values).toEqual(['99', '+5', '+15%', '+20%'])
   })
 })

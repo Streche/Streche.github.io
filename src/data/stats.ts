@@ -11,6 +11,6 @@ export interface Stat {
 export const STATS: Stat[] = [
   { value: 99, labelKey: 'lighthouse' },
   { value: 5, prefix: '+', labelKey: 'years' },
-  { value: 15, prefix: '−', suffix: '%', labelKey: 'diagnosis' },
-  { value: 20, prefix: '−', suffix: '%', labelKey: 'maintenance' },
+  { value: 15, prefix: '+', suffix: '%', labelKey: 'diagnosis' },
+  { value: 20, prefix: '+', suffix: '%', labelKey: 'maintenance' },
 ]

@@ -1,6 +1,32 @@
 import { useEffect, useRef, useState } from 'react'
 import { useI18n } from '../i18n/context'
-import { prefersReducedMotion } from '../lib/prefersReducedMotion'
+
+const REDUCE_CLASS = 'a11y-reduce-motion'
+
+/** Só a escolha explícita do visitante no widget de acessibilidade para a
+ * faixa. A opção "reduzir animações" do sistema operacional é ignorada AQUI
+ * de propósito: muita gente a deixa ligada sem saber (comum em PCs de
+ * empresa) e o recrutador veria as faixas paradas. O movimento é lento,
+ * contínuo e pausa com o mouse ou o foco do teclado em cima. */
+function widgetReducesMotion(): boolean {
+  return document.documentElement.classList.contains(REDUCE_CLASS)
+}
+
+/** Acompanha ao vivo o botão do widget (classe no <html>). */
+function useWidgetReducedMotion(): boolean {
+  const [reduce, setReduce] = useState(widgetReducesMotion)
+  useEffect(() => {
+    const observer = new MutationObserver(() =>
+      setReduce(widgetReducesMotion()),
+    )
+    observer.observe(document.documentElement, {
+      attributes: true,
+      attributeFilter: ['class'],
+    })
+    return () => observer.disconnect()
+  }, [])
+  return reduce
+}
 
 interface TileCarouselProps {
   /** Uma linha de tiles por item do array (1 ou mais linhas empilhadas). */
@@ -22,8 +48,8 @@ const TICK_MS = 30
  * Uma ou mais faixas horizontais de tiles, empilhadas, com UM par de setas
  * controlando todas juntas. Cada linha avança sozinha (linhas pares para a
  * direita, ímpares para a esquerda) e pausa quando o mouse ou o foco do
- * teclado está sobre o grupo. Sob "reduzir animações" (sistema ou widget
- * de acessibilidade), o avanço automático desliga e sobra só a navegação
+ * teclado está sobre o grupo. Sob "reduzir animações" do widget de
+ * acessibilidade do site, o avanço automático desliga e sobra só a navegação
  * manual pelas setas, sem duplicar conteúdo para leitor de tela.
  */
 export function TileCarousel({
@@ -35,9 +61,9 @@ export function TileCarousel({
 }: TileCarouselProps) {
   const { s } = useI18n()
   const tracksRef = useRef<(HTMLUListElement | null)[]>([])
-  const halfWidthsRef = useRef<number[]>([])
+  const positionsRef = useRef<(number | undefined)[]>([])
   const [paused, setPaused] = useState(false)
-  const [reduce] = useState(prefersReducedMotion)
+  const reduce = useWidgetReducedMotion()
   const [canScrollLeft, setCanScrollLeft] = useState(false)
   const [canScrollRight, setCanScrollRight] = useState(true)
 
@@ -51,19 +77,8 @@ export function TileCarousel({
   }
 
   useEffect(() => {
-    const tracks = tracksRef.current
-    halfWidthsRef.current = tracks.map((track, index) => {
-      const half = (track?.scrollWidth ?? 0) / 2
-      // Linhas ímpares começam na metade (2ª cópia) pra poder "andar" pra
-      // trás. Esse salto precisa ser instantâneo: por isso a faixa NÃO tem
-      // a classe scroll-smooth (CSS). Se tivesse, esse salto grande viraria
-      // uma animação suave que o tick do auto-scroll, 30ms depois, interrompe
-      // repetidamente, e a faixa trava sem se mover de verdade.
-      if (track && index % 2 === 1) track.scrollLeft = half
-      return half
-    })
     updateArrows()
-    const reference = tracks[0]
+    const reference = tracksRef.current[0]
     reference?.addEventListener('scroll', updateArrows, { passive: true })
     window.addEventListener('resize', updateArrows)
     return () => {
@@ -77,15 +92,32 @@ export function TileCarousel({
     const id = window.setInterval(() => {
       if (paused) return
       tracksRef.current.forEach((track, index) => {
-        const half = halfWidthsRef.current[index]
-        if (!track || !half || half <= 0) return
-        if (index % 2 === 1) {
-          track.scrollLeft -= speed
-          if (track.scrollLeft <= 0) track.scrollLeft += half
-        } else {
-          track.scrollLeft += speed
-          if (track.scrollLeft >= half) track.scrollLeft -= half
+        // A largura é medida a cada passo (e não uma vez só ao montar): assim
+        // a faixa nunca fica presa num valor 0 medido antes do layout/fontes
+        // terminarem, e acompanha resize e a troca de idioma.
+        // Linhas ímpares andam pra trás: no 1º passo saem do 0 e pulam pra
+        // metade (2ª cópia). Esse salto precisa ser instantâneo, por isso a
+        // faixa NÃO usa scroll-smooth (com ele o salto vira animação, o tick
+        // seguinte a interrompe e a linha trava).
+        const half = (track?.scrollWidth ?? 0) / 2
+        if (!track || half <= 0) return
+        // Posição guardada com casas decimais: em telas de densidade 1 o
+        // navegador arredonda scrollLeft, e somar 0,6px direto nele quase
+        // nunca sai do lugar. Se a pessoa rolou na mão (seta, toque), a
+        // posição real se afasta do contador e ele se ressincroniza.
+        let pos = positionsRef.current[index]
+        if (pos === undefined || Math.abs(track.scrollLeft - pos) > 2) {
+          pos = track.scrollLeft
         }
+        if (index % 2 === 1) {
+          pos -= speed
+          if (pos <= 0) pos += half
+        } else {
+          pos += speed
+          if (pos >= half) pos -= half
+        }
+        positionsRef.current[index] = pos
+        track.scrollLeft = pos
       })
     }, TICK_MS)
     return () => window.clearInterval(id)
