@@ -5,6 +5,32 @@ Todas as mudanças notáveis deste projeto são registradas aqui.
 O formato é baseado em [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/)
 e o projeto segue [Versionamento Semântico](https://semver.org/lang/pt-BR/).
 
+## [2.0.2] - 2026-12-07
+
+### Alterado
+
+- Faixa de números do "Sobre": as métricas de 15% e 20% deixam de aparecer
+  com sinal de menos ("−15% no tempo de diagnóstico") e passam a ser
+  mostradas como ganho ("+15% de agilidade no diagnóstico de falhas",
+  "+20% de agilidade na manutenção preventiva"), para não passar a ideia de
+  algo negativo. O texto do "Sobre", da Experiência e do FAQ continua
+  dizendo "reduziu em 15%/20% o tempo", que já deixa claro o ganho.
+- Faixas de Competências e Certificações: o movimento automático (marquee)
+  agora obedece só ao botão "reduzir animações" do widget de acessibilidade
+  do site, e reage na hora em que o visitante liga ou desliga esse botão. A
+  opção de animações do sistema operacional deixou de parar as faixas,
+  porque muita gente a deixa desligada sem saber (comum em PCs de empresa) e
+  o recrutador via tudo parado. O movimento continua lento e pausa com o
+  mouse ou o foco do teclado em cima.
+
+### Corrigido
+
+- Faixas quase paradas em monitores comuns (densidade de pixel 1): o
+  navegador arredonda `scrollLeft` para inteiro, então somar 0,6px por passo
+  quase nunca saía do lugar. A posição agora é guardada num contador com
+  casas decimais, e a largura da faixa é medida a cada passo (antes era
+  medida uma vez só ao montar, e podia ficar presa em 0).
+
 ## [2.0.1] - 2026-10-05
 
 ### Corrigido

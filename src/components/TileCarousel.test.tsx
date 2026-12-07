@@ -163,4 +163,80 @@ describe('TileCarousel', () => {
 
     vi.useRealTimers()
   })
+
+  it('continua andando mesmo com "reduzir animações" ligado só no sistema operacional', () => {
+    vi.useFakeTimers()
+    const original = window.matchMedia
+    window.matchMedia = vi.fn().mockReturnValue({
+      matches: true,
+      addEventListener: vi.fn(),
+      removeEventListener: vi.fn(),
+    }) as unknown as typeof window.matchMedia
+    stubLayout(2000, 300)
+    const { container } = render(
+      <TileCarousel rows={[ROW1]} ariaLabel="Certificações" speed={10} />,
+    )
+    const track = container.querySelector('ul') as HTMLUListElement
+
+    act(() => {
+      vi.advanceTimersByTime(90)
+    })
+    expect(track.scrollLeft).toBeGreaterThan(0)
+
+    window.matchMedia = original
+    vi.useRealTimers()
+  })
+
+  it('para na hora quando o visitante liga "reduzir animações" no widget', async () => {
+    vi.useFakeTimers()
+    stubLayout(2000, 300)
+    const { container } = render(
+      <TileCarousel rows={[ROW1]} ariaLabel="Certificações" speed={10} />,
+    )
+    const track = container.querySelector('ul') as HTMLUListElement
+
+    act(() => {
+      vi.advanceTimersByTime(90)
+    })
+    expect(track.scrollLeft).toBeGreaterThan(0)
+
+    // MutationObserver avisa de forma assíncrona (microtask): espera dentro do act.
+    await act(async () => {
+      document.documentElement.classList.add('a11y-reduce-motion')
+      await Promise.resolve()
+    })
+    const stopped = track.scrollLeft
+    act(() => {
+      vi.advanceTimersByTime(300)
+    })
+    expect(track.scrollLeft).toBe(stopped)
+
+    vi.useRealTimers()
+  })
+
+  it('anda mesmo quando o navegador arredonda scrollLeft (tela de densidade 1)', () => {
+    vi.useFakeTimers()
+    stubLayout(2000, 300)
+    const { container } = render(
+      <TileCarousel rows={[ROW1]} ariaLabel="Certificações" speed={0.6} />,
+    )
+    const track = container.querySelector('ul') as HTMLUListElement
+    // Simula o Chrome em tela comum: guarda só valores inteiros.
+    let stored = 0
+    Object.defineProperty(track, 'scrollLeft', {
+      configurable: true,
+      get: () => stored,
+      set: (value: number) => {
+        stored = Math.floor(value)
+      },
+    })
+
+    act(() => {
+      vi.advanceTimersByTime(30 * 20)
+    })
+    // 20 passos de 0,6px = 12px (sem o contador, ficaria em 0).
+    expect(track.scrollLeft).toBeGreaterThanOrEqual(11)
+
+    vi.useRealTimers()
+  })
 })

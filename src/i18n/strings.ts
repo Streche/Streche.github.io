@@ -115,8 +115,8 @@ export const strings: Record<Lang, Strings> = {
     stats: {
       lighthouse: 'pontos no Lighthouse',
       years: 'anos em TI e suporte',
-      diagnosis: 'no tempo de diagnóstico de falhas',
-      maintenance: 'no tempo de manutenção preventiva',
+      diagnosis: 'de agilidade no diagnóstico de falhas',
+      maintenance: 'de agilidade na manutenção preventiva',
     },
     contact: { intro: 'Vamos conversar? Encontre-me nestes canais:' },
     carousel: { prev: 'Rolar para a esquerda', next: 'Rolar para a direita' },
@@ -197,8 +197,8 @@ export const strings: Record<Lang, Strings> = {
     stats: {
       lighthouse: 'Lighthouse score',
       years: 'years in IT & support',
-      diagnosis: 'in fault-diagnosis time',
-      maintenance: 'in preventive maintenance time',
+      diagnosis: 'faster fault diagnosis',
+      maintenance: 'faster preventive maintenance',
     },
     contact: { intro: "Let's talk? Find me on these channels:" },
     carousel: { prev: 'Scroll left', next: 'Scroll right' },
